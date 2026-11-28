@@ -50,7 +50,8 @@ export const App: React.FC = () => {
   const [loanPercent, setLoanPercent] = useState<number>(70.08);
   const [interestPercent, setInterestPercent] = useState<number>(29.92);
 
-  // UAE Stress test (+2% rate buffer)
+  // UAE Stress test (+2% default rate buffer)
+  const [stressBuffer, setStressBuffer] = useState<string>('2');
   const [stressEMI, setStressEMI] = useState<number>(11284);
 
   // Dashboard detail view states: schedule, fees, or live bank rates
@@ -83,6 +84,26 @@ export const App: React.FC = () => {
       // ignore
     }
   }, []);
+
+  // Dynamically update stress EMI when stressBuffer, loan, interest, or period changes
+  useEffect(() => {
+    const P = parseFloat(loanAmount) || 0;
+    const R = parseFloat(interestRate) || 0;
+    const rawPeriod = parseFloat(period) || 0;
+    const N = periodUnit === 'year' ? rawPeriod * 12 : rawPeriod;
+    const sBuffer = parseFloat(stressBuffer) || 0;
+    const stressRate = (R + sBuffer) / 12 / 100;
+    let sEMI = 0;
+    if (P > 0 && N > 0) {
+      if (stressRate === 0) {
+        sEMI = P / N;
+      } else {
+        const sFactor = Math.pow(1 + stressRate, N);
+        sEMI = (P * stressRate * sFactor) / (sFactor - 1);
+      }
+    }
+    setStressEMI(Math.round(sEMI));
+  }, [stressBuffer, loanAmount, interestRate, period, periodUnit]);
 
   // Format number with commas for display
   const formatCommaValue = (val: string) => {
@@ -182,8 +203,9 @@ export const App: React.FC = () => {
     const intPct = totalPay > 0 ? (totalInt / totalPay) * 100 : 0;
     const pPct = totalPay > 0 ? (principal / totalPay) * 100 : 0;
 
-    // +2% Stress test calculation for UAE mortgage compliance
-    const stressRate = (R + 2.0) / 12 / 100;
+    // Stress test calculation with custom buffer (UAE Central Bank compliance)
+    const sBuffer = parseFloat(stressBuffer) || 0;
+    const stressRate = (R + sBuffer) / 12 / 100;
     let sEMI = 0;
     if (principal > 0 && tenureMonths > 0) {
       if (stressRate === 0) {
@@ -255,12 +277,13 @@ export const App: React.FC = () => {
     setResultTotalPayment(1426931);
     setLoanPercent(70.08);
     setInterestPercent(29.92);
+    setStressBuffer('2');
     setStressEMI(11284);
   };
 
   // Share calculation summary
   const handleShare = async () => {
-    const text = `UAE Mortgage EMI Calculation:\n• Monthly EMI: ${currency} ${formatNumber(resultEmi)}\n• Total Interest: ${currency} ${formatNumber(resultTotalInterest)}\n• Processing Fee: ${currency} ${formatNumber(resultProcessingFee)}\n• Total Payment: ${currency} ${formatNumber(resultTotalPayment)}\n• +2% Stress Test EMI: ${currency} ${formatNumber(stressEMI)}\n(Calculated with UAE Mortgage EMI Calculator)`;
+    const text = `LoanZone UAE Mortgage EMI Calculation:\n• Monthly EMI: ${currency} ${formatNumber(resultEmi)}\n• Total Interest: ${currency} ${formatNumber(resultTotalInterest)}\n• Processing Fee: ${currency} ${formatNumber(resultProcessingFee)}\n• Total Payment: ${currency} ${formatNumber(resultTotalPayment)}\n• +${stressBuffer || '0'}% Stress Test EMI: ${currency} ${formatNumber(stressEMI)}\n(Calculated with LoanZone Mortgage EMI Calculator)`;
     
     if (navigator.share) {
       try {
@@ -633,6 +656,31 @@ export const App: React.FC = () => {
               </div>
             </div>
 
+            {/* Row: Stress Test Buffer (UAE Central Bank Requirement) */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 flex items-center justify-center" title="UAE Central Bank Stress Buffer">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              </div>
+
+              <label className="text-xs sm:text-sm font-semibold text-slate-700 w-24 sm:w-32 shrink-0">
+                Stress Test
+              </label>
+
+              <div className="flex-1 relative flex items-center min-w-0">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={stressBuffer}
+                  onChange={handleInputChange(setStressBuffer)}
+                  placeholder="2"
+                  className="w-full h-10 sm:h-11 pl-3 pr-8 bg-[#EEF2F6] text-slate-900 text-sm font-bold rounded-xl outline-hidden focus:ring-2 focus:ring-emerald-500/20 transition-all text-left"
+                />
+                <span className="absolute right-3 sm:right-3.5 text-xs font-bold text-slate-500 pointer-events-none">
+                  %
+                </span>
+              </div>
+            </div>
+
             {/* Row 3: Period with Clean Segmented Year / Month Switch */}
             <div className="flex items-center gap-2 sm:gap-3">
               <button
@@ -836,10 +884,12 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* +2% UAE Stress Rate EMI Card */}
+          {/* UAE Stress Rate EMI Card */}
           <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50/30 shadow-2xs flex flex-col justify-between">
             <div className="flex items-center justify-between text-emerald-700 mb-1.5 sm:mb-2">
-              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">+2% Stress EMI</span>
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+                +{stressBuffer || '0'}% Stress EMI
+              </span>
               <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
               </div>
@@ -852,7 +902,7 @@ export const App: React.FC = () => {
                 </span>
               </div>
               <p className="text-[10px] sm:text-[11px] text-emerald-600 font-medium mt-0.5 sm:mt-1 truncate">
-                Central Bank Buffer ({(R + 2).toFixed(2)}%)
+                Central Bank Buffer ({(R + (parseFloat(stressBuffer) || 0)).toFixed(2)}%)
               </p>
             </div>
           </div>
