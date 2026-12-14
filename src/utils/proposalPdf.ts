@@ -1,4 +1,4 @@
-import { formatNumber } from './utils/calculations';
+import { formatNumber } from './calculations';
 import { YearlyAmortizationRow } from '../types/mortgage';
 
 export interface ProposalPDFData {
