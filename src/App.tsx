@@ -30,6 +30,8 @@ export const App: React.FC = () => {
   // Input string states - default to benchmark values
   const [loanAmount, setLoanAmount] = useState<string>('1000000');
   const [interestRate, setInterestRate] = useState<string>('6.29');
+  const [rateType, setRateType] = useState<'fixed' | 'floating'>('fixed');
+  const [fixedYears, setFixedYears] = useState<string>('3');
   const [selectedBankKey, setSelectedBankKey] = useState<string>('');
   const [period, setPeriod] = useState<string>('12');
   const [periodUnit, setPeriodUnit] = useState<'year' | 'month'>('year');
@@ -602,6 +604,57 @@ export const App: React.FC = () => {
                   <span className="absolute right-3 sm:right-3.5 text-xs font-bold text-slate-500 pointer-events-none">
                     %
                   </span>
+                </div>
+              </div>
+
+              {/* Fixed vs Floating Rate Toggle & Fixed Duration Selector */}
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 pl-7 sm:pl-9">
+                <div className="w-24 sm:w-32 hidden sm:block shrink-0" />
+                <div className="flex-1 flex flex-wrap items-center gap-2 min-w-0">
+                  <div className="inline-flex bg-slate-200/80 p-0.5 rounded-lg text-[11px] font-bold shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setRateType('fixed')}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        rateType === 'fixed'
+                          ? 'bg-white text-blue-600 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Fixed
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRateType('floating')}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        rateType === 'floating'
+                          ? 'bg-white text-blue-600 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Floating
+                    </button>
+                  </div>
+
+                  {rateType === 'fixed' && (
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-[11px] font-semibold text-slate-500 mr-0.5">For:</span>
+                      {(['1', '2', '3', '5', 'full'] as const).map((yr) => (
+                        <button
+                          key={yr}
+                          type="button"
+                          onClick={() => setFixedYears(yr)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all border ${
+                            fixedYears === yr
+                              ? 'bg-blue-50 text-blue-700 border-blue-300 shadow-2xs'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {yr === 'full' ? 'Full' : `${yr} Yr${yr === '1' ? '' : 's'}`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
