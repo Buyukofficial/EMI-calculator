@@ -21,6 +21,7 @@ import {
 import { DonutChart } from './components/DonutChart';
 import { HistoryModal, HistoryItem } from './components/HistoryModal';
 import { formatNumber, exportAmortizationToCSV } from './utils/calculations';
+import { exportMortgageProposalPDF } from './utils/proposalPdf';
 import { AmortizationRow, YearlyAmortizationRow } from './types/mortgage';
 import { FLATTENED_LOANZONE_RATES, LOANZONE_BANK_DATA, DropdownRateOption } from './data/uaeBankRates';
 
@@ -474,6 +475,44 @@ export const App: React.FC = () => {
                 $
               </button>
             </div>
+
+            {/* Export Proposal PDF */}
+            <button
+              type="button"
+              onClick={() =>
+                exportMortgageProposalPDF({
+                  currency,
+                  loanAmount: P,
+                  interestRate: R,
+                  rateType,
+                  fixedYears,
+                  selectedBankLabel: selectedBankInfo?.label,
+                  variableFollowOn: selectedBankInfo?.variableFollowOn,
+                  period: parseFloat(period) || 0,
+                  periodUnit,
+                  monthlyEmi: resultEmi,
+                  totalInterest: resultTotalInterest,
+                  processingFee: resultProcessingFee,
+                  totalPayment: resultTotalPayment,
+                  loanPercent,
+                  interestPercent,
+                  stressBuffer: parseFloat(stressBuffer) || 0,
+                  stressEmi: stressEMI,
+                  dldFee,
+                  agencyCommission,
+                  mortgageReg,
+                  bankFee,
+                  valuation,
+                  totalFees,
+                  yearlySchedule,
+                })
+              }
+              className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+              title="Export Mortgage Proposal PDF"
+            >
+              <Download className="w-3.5 h-3.5 stroke-[2.2]" />
+              <span className="hidden sm:inline">Proposal PDF</span>
+            </button>
 
             {/* History Modal Trigger */}
             <button
